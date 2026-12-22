@@ -140,13 +140,14 @@ def check(_):
 
 def dsh(profile, args, tail):
     cfg = env()
-    binary = shutil.which(cfg.get("DSH_BIN") or "dsh")
+    binary = shutil.which(cfg.get("HARNESS_BIN") or "dsh")
     if not binary:
-        sys.exit("DeepSeek Harness не найден. Укажите путь в DSH_BIN в .env")
+        sys.exit("DeepSeek Harness не найден. Укажите путь в HARNESS_BIN в .env")
     child = {**os.environ, "DSH_HOME": str(ROOT / ".dsh"),
              "DEMO_TEAM_URL": base(), "DEMO_TEAM_KEY": load_keys()[args.key]}
     os.chdir(ROOT / "workspace")
-    os.execve(binary, [binary, profile, "--patch", str(ROOT / "dsh/stand.patch.yml"), *tail], child)
+    os.execve(binary, [binary, profile, "--patch", str(ROOT / "dsh/stand.patch.yml"),
+                       "--patch", str(ROOT / f"dsh/{profile}.patch.yml"), *tail], child)
 
 
 def ask(args):
@@ -163,8 +164,9 @@ def main():
     sub.add_parser("check").set_defaults(run=check)
     c = sub.add_parser("ask"); c.add_argument("question"); c.add_argument("--json", action="store_true")
     c.add_argument("--key", choices=ACCESS, default="reader"); c.set_defaults(run=ask)
-    c = sub.add_parser("web"); c.add_argument("--key", choices=ACCESS, default="reader")
-    c.set_defaults(run=lambda a: dsh("web", a, []))
+    c = sub.add_parser("web"); c.add_argument("--no-open", action="store_true")
+    c.add_argument("--key", choices=ACCESS, default="reader")
+    c.set_defaults(run=lambda a: dsh("web", a, ["--no-open"] if a.no_open else []))
     args = p.parse_args()
     args.run(args)
 

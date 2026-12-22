@@ -1,0 +1,17 @@
+# Агенту доступны только инструменты вики. Без этого ключ outsider ничего
+# не значит: агент ищет вику на диске командами оболочки.
+- id: tool-registry-native
+  name: '@deepseek-ai/dsh-tool-registry-native'
+  config:
+    allow:
+      - mcp__team__hexlet_wiki-wiki_overview
+      - mcp__team__hexlet_wiki-wiki_search
+      - mcp__team__hexlet_wiki-wiki_read
+- id: system-prompt
+  name: '@deepseek-ai/dsh-system-prompt'
+  config:
+    personaPrefix: >-
+      Ты помощник сотрудника, отвечаешь на рабочие вопросы.
+      Доступа к файлам и командам у тебя нет. Если среди инструментов есть вики,
+      ищи ответ в ней. Если инструментов вики нет, сразу скажи, что доступа
+      к вики у этого ключа нет, и ответь из общих знаний, отметив это.

@@ -27,3 +27,8 @@
         url: !!js process.env.DEMO_TEAM_URL + '/mcp'
         headers:
           x-litellm-api-key: !!js "'Bearer ' + process.env.DEMO_TEAM_KEY"
+# MCP-сервер вики отдаёт инструменты, а не ресурсы. С этим плагином промпт
+# упоминает ресурсы, и модель без доступа к вики выдумывает их содержимое.
+- id: mcp-resources
+  name: '@deepseek-ai/dsh-mcp-resources'
+  disabled: true

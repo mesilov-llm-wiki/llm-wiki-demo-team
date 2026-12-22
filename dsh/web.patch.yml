@@ -1,0 +1,28 @@
+# То же ограничение для веб-интерфейса: свой пресет, где есть только вики.
+- insert:
+    - id: preset-team-wiki
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: team-wiki
+        order: 0
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: >-
+                Ты помощник сотрудника, отвечаешь на рабочие вопросы.
+                Доступа к файлам и командам у тебя нет. Если среди инструментов есть вики,
+                ищи ответ в ней. Если инструментов вики нет, сразу скажи, что доступа
+                к вики у этого ключа нет, и ответь из общих знаний, отметив это.
+          - id: tool-registry-native
+            name: '@deepseek-ai/dsh-tool-registry-native'
+            config:
+              allow:
+                - mcp__team__hexlet_wiki-wiki_overview
+                - mcp__team__hexlet_wiki-wiki_search
+                - mcp__team__hexlet_wiki-wiki_read
+- id: agent-preset-registry
+  name: '@deepseek-ai/dsh-agent-preset-registry'
+  config:
+    default: team-wiki
+    selectedDefault: team-wiki
