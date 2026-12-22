@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Служебные команды стенда. Только стандартная библиотека Python."""
 import argparse
+import io
 import json
 import os
 import pathlib
@@ -8,6 +9,7 @@ import secrets
 import shutil
 import subprocess
 import sys
+import tarfile
 import urllib.error
 import urllib.request
 
@@ -17,7 +19,7 @@ MODELS = ["glm-5.3-flash", "glm-5.3"]
 SERVER = "hexlet_wiki"
 # reader читает вики, outsider пользуется только моделью.
 ACCESS = {"reader": [SERVER], "outsider": ["no-mcp-servers"]}
-TOOLS = ["wiki_overview", "wiki_read", "wiki_search"]
+TOOLS = ["report_gap", "wiki_overview", "wiki_read", "wiki_search"]
 
 
 def write_private(path, text):
@@ -92,6 +94,16 @@ def keys(args):
     print("Выпущены виртуальные ключи: " + ", ".join(issued))
 
 
+def gaps(_):
+    # В образе сервера нет оболочки, поэтому журнал забирает docker compose cp.
+    out = subprocess.run(["docker", "compose", "cp", "mcp:/gaps/gaps.jsonl", "-"], cwd=ROOT, capture_output=True)
+    if out.returncode:
+        sys.exit(out.stderr.decode().strip())
+    with tarfile.open(fileobj=io.BytesIO(out.stdout)) as tar:
+        lines = tar.extractfile(tar.getmembers()[0]).read().decode().splitlines()
+    print("\n".join(lines) if lines else "Журнал пробелов пуст")
+
+
 def load_keys():
     if not KEYS.exists():
         sys.exit("Нет виртуальных ключей. Выполните: make up")
@@ -113,7 +125,7 @@ def check(_):
 
     want = [f"{SERVER}-{t}" for t in TOOLS]
     status, names = tool_names(k["reader"])
-    report(names == want, "reader видит три инструмента вики", f"HTTP {status}, {names}")
+    report(names == want, "reader видит инструменты вики", f"HTTP {status}, {names}")
     status, names = tool_names(k["outsider"])
     report(not names, "outsider не видит инструментов вики", f"HTTP {status}, {names}")
     status, names = tool_names(None)
@@ -169,6 +181,7 @@ def main():
     sub.add_parser("init").set_defaults(run=init)
     c = sub.add_parser("keys"); c.add_argument("--force", action="store_true"); c.set_defaults(run=keys)
     sub.add_parser("check").set_defaults(run=check)
+    sub.add_parser("gaps").set_defaults(run=gaps)
     c = sub.add_parser("ask"); c.add_argument("question"); c.add_argument("--json", action="store_true")
     c.add_argument("--key", choices=ACCESS, default="reader"); c.set_defaults(run=ask)
     c = sub.add_parser("web"); c.add_argument("--no-open", action="store_true")

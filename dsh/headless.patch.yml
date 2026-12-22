@@ -7,6 +7,7 @@
       - mcp__team__hexlet_wiki-wiki_overview
       - mcp__team__hexlet_wiki-wiki_search
       - mcp__team__hexlet_wiki-wiki_read
+      - mcp__team__hexlet_wiki-report_gap
 - id: system-prompt
   name: '@deepseek-ai/dsh-system-prompt'
   config:

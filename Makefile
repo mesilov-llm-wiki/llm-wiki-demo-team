@@ -1,4 +1,4 @@
-.PHONY: help init up keys check ask web logs down reset
+.PHONY: help init up keys check ask web gaps logs down reset
 KEY ?= reader
 
 help:            ## список команд
@@ -17,6 +17,8 @@ ask:             ## задать вопрос: make ask Q="..." [KEY=outsider]
 	@bin/demo ask --key $(KEY) "$(Q)"
 web:             ## открыть веб-интерфейс DSH [KEY=outsider]
 	@bin/demo web --key $(KEY)
+gaps:            ## показать журнал пробелов вики
+	@bin/demo gaps
 logs:            ## логи прокси и MCP-сервера
 	docker compose logs -f litellm mcp
 down:            ## остановить стенд, данные сохранить

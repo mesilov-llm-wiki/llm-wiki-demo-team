@@ -21,6 +21,7 @@
                 - mcp__team__hexlet_wiki-wiki_overview
                 - mcp__team__hexlet_wiki-wiki_search
                 - mcp__team__hexlet_wiki-wiki_read
+                - mcp__team__hexlet_wiki-report_gap
 - id: agent-preset-registry
   name: '@deepseek-ai/dsh-agent-preset-registry'
   config:
