@@ -15,6 +15,9 @@ mcp_servers:
     url: "http://mcp:8080/mcp"
     transport: "http"
     auth_type: "none"
+    # Пропускает params._meta клиента: по question-id сервер связывает вызовы
+    # одного вопроса в журнале. По умолчанию LiteLLM отбрасывает _meta.
+    forward_client_meta: true
     description: "Вики по руководству SMM Bible (Хекслет), только чтение"
 
 litellm_settings:

@@ -6,6 +6,7 @@ import os
 import pathlib
 import secrets
 import shutil
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -127,6 +128,12 @@ def check(_):
     denied = status >= 400 or "error" in body or body.get("result", {}).get("isError")
     report(bool(denied) and "frequency.md" not in json.dumps(body),
            "прямой вызов инструмента ключом outsider отклонён", f"HTTP {status}, {str(body)[:300]}")
+
+    qid = f"check-{secrets.token_hex(6)}"
+    rpc("tools/call", {**call, "_meta": {"io.github.mesilov-llm-wiki/question-id": qid}}, k["reader"])
+    logs = subprocess.run(["docker", "compose", "logs", "mcp", "--since", "1m"],
+                          cwd=ROOT, capture_output=True, text=True).stdout
+    report(qid in logs, "question_id доходит до журнала MCP-сервера", "нет в журнале")
 
     if env().get("ZAI_API_KEY"):
         status, text = post("/v1/chat/completions", {
