@@ -1,0 +1,29 @@
+# Слой настроек DeepSeek Harness для стенда. Подключается через --patch,
+# поэтому личные профили DSH не меняются. Ключ приходит из окружения.
+- id: agent-default-model
+  name: '@deepseek-ai/dsh-agent-default-model'
+  config:
+    provider: demo-team
+    model: glm-5.3-flash
+- id: llm-pi-ai
+  name: '@deepseek-ai/dsh-llm-pi-ai'
+  config:
+    providers:
+      demo-team:
+        apiKeyEnv: DEMO_TEAM_KEY
+        api: openai-completions
+        baseURL: !!js process.env.DEMO_TEAM_URL + '/v1'
+        models:
+          - id: glm-5.3-flash
+            name: glm-5.3-flash
+          - id: glm-5.3
+            name: glm-5.3
+- insert:
+    - id: demo-team-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: team
+        transport: streamable-http
+        url: !!js process.env.DEMO_TEAM_URL + '/mcp'
+        headers:
+          x-litellm-api-key: !!js "'Bearer ' + process.env.DEMO_TEAM_KEY"

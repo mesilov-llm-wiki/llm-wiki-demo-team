@@ -1,0 +1,6 @@
+.env
+.keys.json
+.dsh/
+.DS_Store
+workspace/*
+!workspace/.gitkeep

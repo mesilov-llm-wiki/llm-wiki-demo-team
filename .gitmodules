@@ -1,0 +1,3 @@
+[submodule "vendor/mesilov-llm-wiki-mcp"]
+	path = vendor/mesilov-llm-wiki-mcp
+	url = https://github.com/mesilov-llm-wiki/mesilov-llm-wiki-mcp.git

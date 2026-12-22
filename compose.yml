@@ -1,0 +1,52 @@
+# Демо-стенд llm-wiki для команды: LiteLLM Proxy + llm-wiki-mcp + git-sync.
+# Запуск: make up. Описание: README.md.
+name: llm-wiki-demo-team
+
+include:
+  # Комплект развёртывания MCP-сервера из его же выпуска, без копирования.
+  - path: vendor/mesilov-llm-wiki-mcp/deploy/compose.yml
+    env_file: wiki.env
+
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.114.2
+    restart: unless-stopped
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run make init}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?run make init}
+      DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD:?run make init}@db:5432/litellm
+      ZAI_API_KEY: ${ZAI_API_KEY:-}
+      ZAI_API_BASE: ${ZAI_API_BASE:-https://api.z.ai/api/paas/v4}
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+    ports:
+      - "127.0.0.1:${LITELLM_PORT:-4000}:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+      mcp:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:4000/health/readiness', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  db:
+    image: postgres:17.6-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make init}
+      POSTGRES_DB: litellm
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U litellm"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  db: {}
