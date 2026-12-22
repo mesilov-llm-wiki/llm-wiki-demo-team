@@ -4,7 +4,9 @@ name: llm-wiki-demo-team
 
 include:
   # Комплект развёртывания MCP-сервера из его же выпуска, без копирования.
-  - path: vendor/mesilov-llm-wiki-mcp/deploy/compose.yml
+  - path:
+      - vendor/mesilov-llm-wiki-mcp/deploy/compose.yml
+      - mcp.override.yml
     env_file: wiki.env
 
 services:

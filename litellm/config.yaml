@@ -17,6 +17,11 @@ mcp_servers:
     auth_type: "none"
     description: "Вики по руководству SMM Bible (Хекслет), только чтение"
 
+litellm_settings:
+  # DSH передаёт параметр store, которого нет у z.ai. Без этой настройки
+  # LiteLLM отвечает на такой запрос ошибкой 400.
+  drop_params: true
+
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
   database_url: os.environ/DATABASE_URL
