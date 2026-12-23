@@ -17,6 +17,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENV, KEYS = ROOT / ".env", ROOT / ".keys.json"
 MODELS = ["glm-5.3-flash", "glm-5.3"]
 SERVER = "hexlet_wiki"
+WIKI = "wikis/hexlet/compose.yml"
+SECRETS = ("LITELLM_MASTER_KEY", "LITELLM_SALT_KEY", "POSTGRES_PASSWORD", "PROXY_TOKEN")
 # reader читает вики, outsider пользуется только моделью.
 ACCESS = {"reader": [SERVER], "outsider": ["no-mcp-servers"]}
 TOOLS = ["report_gap", "wiki_overview", "wiki_read", "wiki_search"]
@@ -66,13 +68,20 @@ def rpc(method, params, key=None):
         return status, {"raw": text[:300]}
 
 
+def secret(name):
+    return ("sk-" if name.startswith("LITELLM") else "") + secrets.token_hex(24)
+
+
 def init(_):
     if ENV.exists():
+        # В .env от стенда 0.1.0 нет токена прокси.
+        if not env().get("PROXY_TOKEN"):
+            write_private(ENV, ENV.read_text().rstrip("\n") + f"\nPROXY_TOKEN={secret('PROXY_TOKEN')}\n")
+            print("В .env добавлен PROXY_TOKEN")
         return
     text = (ROOT / ".env.example").read_text()
-    for name in ("LITELLM_MASTER_KEY", "LITELLM_SALT_KEY", "POSTGRES_PASSWORD"):
-        prefix = "sk-" if name.startswith("LITELLM") else ""
-        text = text.replace(f"\n{name}=\n", f"\n{name}={prefix}{secrets.token_hex(24)}\n")
+    for name in SECRETS:
+        text = text.replace(f"\n{name}=\n", f"\n{name}={secret(name)}\n")
     write_private(ENV, text)
     print("Создан .env. Впишите в него токен z.ai: ZAI_API_KEY")
 
@@ -96,7 +105,7 @@ def keys(args):
 
 def gaps(_):
     # В образе сервера нет оболочки, поэтому журнал забирает docker compose cp.
-    out = subprocess.run(["docker", "compose", "cp", "mcp:/gaps/gaps.jsonl", "-"], cwd=ROOT, capture_output=True)
+    out = subprocess.run(["docker", "compose", "-f", WIKI, "cp", "mcp:/logs/gaps.jsonl", "-"], cwd=ROOT, capture_output=True)
     if out.returncode:
         sys.exit(out.stderr.decode().strip())
     with tarfile.open(fileobj=io.BytesIO(out.stdout)) as tar:
@@ -143,7 +152,7 @@ def check(_):
 
     qid = f"check-{secrets.token_hex(6)}"
     rpc("tools/call", {**call, "_meta": {"io.github.mesilov-llm-wiki/question-id": qid}}, k["reader"])
-    logs = subprocess.run(["docker", "compose", "logs", "mcp", "--since", "1m"],
+    logs = subprocess.run(["docker", "compose", "-f", WIKI, "logs", "mcp", "--since", "1m"],
                           cwd=ROOT, capture_output=True, text=True).stdout
     report(qid in logs, "question_id доходит до журнала MCP-сервера", "нет в журнале")
 

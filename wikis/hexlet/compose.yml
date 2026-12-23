@@ -1,0 +1,10 @@
+# Одна вики — один Compose-проект из комплекта MCP-сервера, без копирования.
+# Запускается после прокси, порядок соблюдает make up.
+name: llm-wiki-demo-hexlet
+
+include:
+  - path:
+      - ../../vendor/mesilov-llm-wiki-mcp/deploy/wiki/compose.yml
+      # Инструмент report_gap: агент записывает, чего не нашёл в вики.
+      - ../../vendor/mesilov-llm-wiki-mcp/deploy/wiki/compose.gaps.yml
+    env_file: wiki.env

@@ -1,13 +1,13 @@
-# Демо-стенд llm-wiki для команды: LiteLLM Proxy + llm-wiki-mcp + git-sync.
-# Запуск: make up. Описание: README.md.
+# Демо-стенд llm-wiki для команды: LiteLLM Proxy и общий прокси вики.
+# Сами вики — отдельные проекты в wikis/. Запуск: make up. Описание: README.md.
 name: llm-wiki-demo-team
 
 include:
-  # Комплект развёртывания MCP-сервера из его же выпуска, без копирования.
+  # Прокси из комплекта MCP-сервера, без копирования. Проверяет токен и по пути
+  # /<имя>/mcp находит вики. Создаёт сеть, к которой подключаются вики.
   - path:
-      - vendor/mesilov-llm-wiki-mcp/deploy/compose.yml
-      - mcp.override.yml
-    env_file: wiki.env
+      - vendor/mesilov-llm-wiki-mcp/deploy/proxy/compose.yml
+      - proxy.override.yml
 
 services:
   litellm:
@@ -18,6 +18,7 @@ services:
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run make init}
       LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?run make init}
       DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD:?run make init}@db:5432/litellm
+      WIKI_PROXY_TOKEN: ${PROXY_TOKEN:?run make init}
       ZAI_API_KEY: ${ZAI_API_KEY:-}
       ZAI_API_BASE: ${ZAI_API_BASE:-https://api.z.ai/api/paas/v4}
     volumes:
@@ -27,8 +28,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      mcp:
-        condition: service_started
+      proxy:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:4000/health/readiness', timeout=3)"]
       interval: 5s
