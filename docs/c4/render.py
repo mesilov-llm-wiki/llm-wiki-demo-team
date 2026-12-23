@@ -25,9 +25,10 @@ class D:
         n=len(lines)+len(tech); w=max([len(l)*8.2 for l in lines]+[len(l)*7.2 for l in tech])+10; h=n*18+6
         s.a.append(f'<rect x="{lx-w/2}" y="{ly-h/2}" width="{w}" height="{h}" fill="#fff"/>')
         for i,l in enumerate(lines+tech): s.t(lx,ly-h/2+17+i*18,l,14 if i<len(lines) else 12.5,"#333",i<len(lines))
-    def boundary(s,x,y,w,h,name,typ):
+    def boundary(s,x,y,w,h,name,typ,top=False):
         s.a.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="none" stroke="#444" stroke-width="2" stroke-dasharray="10 7"/>')
-        s.t(x+18,y+h-36,name,18,"#333",True,"start"); s.t(x+18,y+h-15,typ,13,"#333",False,"start")
+        ty=y+30 if top else y+h-36
+        s.t(x+18,ty,name,18,"#333",True,"start"); s.t(x+18,ty+21,typ,13,"#333",False,"start")
     def title(s,a,b): s.t(60,48,a,26,"#222",True,"start"); s.t(60,74,b,15,"#555",False,"start")
     def legend(s,x,y,items):
         s.t(x,y,"Легенда",15,"#222",True,"start")
@@ -59,9 +60,10 @@ d.person(B,100,*U); d.rel(B+160,300,B+160,390,["Задаёт вопросы"],["
 d.box(B,390,EXT,*DSH)
 d.rel(B+50,550,B+50,690,["Запрашивает","ответы модели"],["[JSON/HTTP]"],lx=B+40,ly=598); d.rel(B+270,550,B+270,690,["Вызывает","инструменты вики"],["[MCP/HTTP]"],lx=B+280,ly=598)
 d.boundary(50,640,1460,920,"llm-wiki-demo-team","[Software System]")
+d.boundary(608,978,882,512,"Вики hexlet","[Compose-проект, свой у каждой вики]",top=True)
 d.box(B,690,CONT,"LiteLLM Proxy","[Container: Python, LiteLLM 1.114.2]",["Единственная точка входа:","проверяет виртуальный ключ,","маршрутизирует модель и MCP"])
 d.db(A,690,CONT,"База LiteLLM","[Container: PostgreSQL]",["Виртуальные ключи, их права","и учёт расхода"])
-d.box(C,690,CONT,"Прокси вики","[Container: Caddy 2.11.9]",["Проверяет токен LiteLLM","и по имени в адресе","находит нужную вики"])
+d.box(C,690,CONT,"Caddy","[Container: Go, Caddy 2.11.9]",["Прокси вики: проверяет токен","LiteLLM и по имени в адресе","находит нужную вики"])
 d.box(C,1000,CONT,"llm-wiki-mcp","[Container: Go, образ 0.3.0]",["Инструменты wiki_overview,","wiki_search и wiki_read.","Своей аутентификации нет"])
 d.rel(B,770,A+W,770,["Читает","и пишет"],["[SQL/TCP]"]); d.rel(B+W,770,C,770,["Вызывает","инструменты вики"],["[MCP/HTTP]"])
 d.rel(C+160,850,C+160,1000,["Передаёт запросы","к вики"],["[MCP/HTTP]"])
@@ -71,4 +73,4 @@ d.box(B,1310,CONT,"git-sync","[Container: Go, git-sync 4.8.1]",["Раз в 60 с
 d.rel(B+W,1390,C,1390,["Записывает","ревизию"],["[файлы]"])
 d.box(A,1660,EXT,*ZAI); d.box(B,1660,EXT,*GH)
 d.rel(B+40,850,A+220,1660,["Передаёт запросы","к модели"],["[JSON/HTTPS]"]); d.rel(B+160,1470,B+160,1660,["Забирает вики"],["[Git/HTTPS]"],ly=1605)
-d.legend(1200,1650,[(PERSON,"Person"),(CONT,"Container"),("d","Container: хранилище данных"),(EXT,"Software System: внешняя"),("b","Граница Software System"),("r","Связь [технология]")]); d.save("c4-2-containers")
+d.legend(1200,1650,[(PERSON,"Person"),(CONT,"Container"),("d","Container: хранилище данных"),(EXT,"Software System: внешняя"),("b","Граница системы или Compose-проекта"),("r","Связь [технология]")]); d.save("c4-2-containers")
