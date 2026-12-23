@@ -28,7 +28,7 @@
 |---|---|
 | [LiteLLM Proxy](https://docs.litellm.ai/) | Проверяет виртуальный ключ, пускает к моделям z.ai и к инструментам вики, считает расход |
 | [llm-wiki-mcp](https://github.com/mesilov-llm-wiki/mesilov-llm-wiki-mcp) | Ищет по вики и отдаёт страницы и источники, только чтение |
-| Прокси вики (Caddy) | Проверяет токен LiteLLM и по адресу `/<имя>/mcp` находит нужную вики |
+| [Caddy](https://caddyserver.com/) | Прокси вики: проверяет токен LiteLLM и по адресу `/<имя>/mcp` находит нужную вики |
 | git-sync | Раз в минуту забирает новую ревизию вики из Git |
 | [Демо-вики](https://github.com/mesilov-llm-wiki/hexlet-smm-bible-llm-wiki-example) | Знания из руководства SMM Bible, авторы — Хекслет |
 | DeepSeek Harness (DSH) | Агент, с которым говорит сотрудник. Ставится отдельно |
