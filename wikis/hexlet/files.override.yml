@@ -1,0 +1,5 @@
+# Секрет подписи этой вики. Создаёт make init в каталоге secrets/ стенда.
+# Путь считается от комплекта в vendor/mesilov-llm-wiki-mcp/deploy/wiki.
+secrets:
+  files-secret:
+    file: ../../../../secrets/files-${WIKI_SLUG}

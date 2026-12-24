@@ -1,5 +1,6 @@
 .env
 .keys.json
+secrets/
 .dsh/
 .DS_Store
 workspace/*

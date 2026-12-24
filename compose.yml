@@ -51,5 +51,27 @@ services:
       timeout: 3s
       retries: 20
 
+  # Картинки и документы вики для браузера: тот же прокси из комплекта, но с TLS.
+  # Сервер принимает для ссылок только https. Наружу открыт один порт файлов,
+  # доступ к файлу даёт подпись в адресе.
+  files:
+    extends:
+      file: vendor/mesilov-llm-wiki-mcp/deploy/proxy/compose.yml
+      service: proxy
+    environment:
+      PROXY_TLS: tls /run/secrets/tls-crt /run/secrets/tls-key
+      PROXY_SERVER_NAME: localhost
+    ports: !override
+      - "127.0.0.1:8444:8082"
+    secrets:
+      - tls-crt
+      - tls-key
+
+secrets:
+  tls-crt:
+    file: secrets/tls.crt
+  tls-key:
+    file: secrets/tls.key
+
 volumes:
   db: {}
