@@ -7,4 +7,7 @@ include:
       - ../../vendor/mesilov-llm-wiki-mcp/deploy/wiki/compose.yml
       # Инструмент report_gap: агент записывает, чего не нашёл в вики.
       - ../../vendor/mesilov-llm-wiki-mcp/deploy/wiki/compose.gaps.yml
+      # Картинки и документы вики по подписанным ссылкам.
+      - ../../vendor/mesilov-llm-wiki-mcp/deploy/wiki/compose.files.yml
+      - files.override.yml
     env_file: wiki.env

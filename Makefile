@@ -8,7 +8,8 @@ init:            ## создать .env и сгенерировать внутр
 	@bin/demo init
 up: init         ## поднять стенд и выпустить виртуальные ключи
 	@git submodule update --init
-	docker compose up -d --wait proxy
+	@# Изменений в Caddyfile Compose не замечает, поэтому прокси пересоздаём.
+	docker compose up -d --force-recreate --wait proxy files
 	@for f in $(WIKIS); do docker compose -f $$f up -d --wait || exit 1; done
 	docker compose up -d --wait --remove-orphans
 	@bin/demo keys

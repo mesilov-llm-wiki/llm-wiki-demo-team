@@ -5,19 +5,24 @@ import io
 import json
 import os
 import pathlib
+import re
 import secrets
 import shutil
+import ssl
 import subprocess
 import sys
 import tarfile
 import urllib.error
+import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ENV, KEYS = ROOT / ".env", ROOT / ".keys.json"
+ENV, KEYS, FILES = ROOT / ".env", ROOT / ".keys.json", ROOT / "secrets"
 MODELS = ["glm-5.3-flash", "glm-5.3"]
 SERVER = "hexlet_wiki"
 WIKI = "wikis/hexlet/compose.yml"
+PICTURES = "knowledge/content/image-examples.md"
+DOCUMENT = "raw/2026-11-30-smm-bible-6786b39/docs/public/downloads/content-plan.xlsx"
 SECRETS = ("LITELLM_MASTER_KEY", "LITELLM_SALT_KEY", "POSTGRES_PASSWORD", "PROXY_TOKEN")
 # reader читает вики, outsider пользуется только моделью.
 ACCESS = {"reader": [SERVER], "outsider": ["no-mcp-servers"]}
@@ -72,7 +77,31 @@ def secret(name):
     return ("sk-" if name.startswith("LITELLM") else "") + secrets.token_hex(24)
 
 
+def files_secrets():
+    """Секрет подписи для каждой вики и сертификат порта файлов."""
+    # Контейнеры читают файлы под UID 65533, поэтому закрыт каталог, а не файлы.
+    FILES.mkdir(exist_ok=True)
+    FILES.chmod(0o700)
+    for conf in sorted(ROOT.glob("wikis/*/wiki.env")):
+        slug = re.search(r"^WIKI_SLUG=(\S+)", conf.read_text(), re.M)[1]
+        path = FILES / f"files-{slug}"
+        if not path.exists():
+            path.write_text(secrets.token_hex(32) + "\n")
+            path.chmod(0o444)
+    crt, key = FILES / "tls.crt", FILES / "tls.key"
+    if not (crt.exists() and key.exists()):
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "365",
+                        "-subj", "/CN=localhost", "-keyout", str(key), "-out", str(crt),
+                        "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1",
+                        "-addext", "keyUsage=critical,digitalSignature,keyCertSign",
+                        "-addext", "extendedKeyUsage=serverAuth"], check=True, capture_output=True)
+        crt.chmod(0o444)
+        key.chmod(0o444)
+        print("Создан сертификат порта файлов: secrets/tls.crt")
+
+
 def init(_):
+    files_secrets()
     if ENV.exists():
         # В .env от стенда 0.1.0 нет токена прокси.
         if not env().get("PROXY_TOKEN"):
@@ -124,6 +153,48 @@ def tool_names(key):
     return status, sorted(t["name"] for t in body.get("result", {}).get("tools", []))
 
 
+def fetch(url, context):
+    """Код ответа, тип и тело файла. Токена нет, как у браузера."""
+    try:
+        # Буквы в адресе стоят как есть, браузер кодирует их сам.
+        with urllib.request.urlopen(urllib.parse.quote(url, safe=":/%"), timeout=30, context=context) as r:
+            return r.status, r.headers.get("Content-Type", ""), r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, "", b""
+    except OSError as e:
+        return 0, str(e), b""
+
+
+def check_files(key, report):
+    """Картинка и документ открываются по адресу из wiki_read, и только по нему."""
+    context = ssl.create_default_context(cafile=str(FILES / "tls.crt"))
+
+    def read(path):
+        status, body = rpc("tools/call", {"name": f"{SERVER}-wiki_read", "arguments": {"path": path}}, key)
+        return "\n".join(c.get("text", "") for c in body.get("result", {}).get("content", []))
+
+    images = re.findall(r"!\[[^\]]*\]\((https://[^\s)]+/files/[^\s)]+)", read(PICTURES))
+    report(bool(images), "в статье есть адреса картинок", PICTURES)
+    for url in images:
+        status, kind, data = fetch(url, context)
+        report(status == 200 and kind.startswith("image/") and data, f"картинка {url.rsplit('/', 1)[1]} открывается",
+               f"{status} {kind}")
+    text = read(DOCUMENT)
+    link = re.search(r"^Download: \[.+\]\((https://\S+)\)$", text, re.M)
+    size = re.search(r", (\d+) bytes\)", text)
+    report(bool(link and size), "у документа есть ссылка для скачивания", text[:300])
+    if not (link and size):
+        return
+    url = link[1]
+    status, kind, data = fetch(url, context)
+    report(status == 200 and len(data) == int(size[1]) and data[:4] == b"PK\x03\x04",
+           f"документ {url.rsplit('/', 1)[1]} скачивается целиком", f"{status} {kind}, {len(data)} байт")
+    head, signature, path = re.match(r"(.+/files/)([0-9a-f]{32})/(.+)", url).groups()
+    wrong = [head + "0" * 32 + "/" + path, head + signature + "/" + path.replace("content-plan", "report")]
+    wrong.append(re.sub("/files/$", "/mcp", head))
+    report(all(fetch(u, context)[0] == 404 for u in wrong), "чужая подпись, чужой файл и /mcp на порту файлов дают 404")
+
+
 def check(_):
     k, failed = load_keys(), []
 
@@ -155,6 +226,8 @@ def check(_):
     logs = subprocess.run(["docker", "compose", "-f", WIKI, "logs", "mcp", "--since", "1m"],
                           cwd=ROOT, capture_output=True, text=True).stdout
     report(qid in logs, "question_id доходит до журнала MCP-сервера", "нет в журнале")
+
+    check_files(k["reader"], report)
 
     if env().get("ZAI_API_KEY"):
         status, text = post("/v1/chat/completions", {
